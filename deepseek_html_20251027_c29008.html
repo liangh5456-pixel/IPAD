@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPad設備預約系統</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        header {
+            background: linear-gradient(90deg, #3498db, #2c3e50);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            position: relative;
+        }
+        
+        h1 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+        
+        .subtitle {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        .content {
+            padding: 20px;
+        }
+        
+        .page {
+            display: none;
+        }
+        
+        .active {
+            display: block;
+        }
+        
+        /* 首頁樣式 */
+        #home-page {
+            text-align: center;
+            padding: 30px 15px;
+        }
+        
+        .home-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .home-btn {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            margin: 0 auto;
+        }
+        
+        .home-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .appointment-btn {
+            background: linear-gradient(135deg, #3498db, #2c3e50);
+        }
+        
+        .view-schedule-btn {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+        
+        .home-btn i {
+            font-size: 35px;
+            margin-bottom: 8px;
+        }
+        
+        .home-btn span {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .description {
+            margin-top: 20px;
+            color: #7f8c8d;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+        
+        /* 預約表單樣式 */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border 0.3s;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        
+        /* 時間段選擇樣式 */
+        .time-selector {
+            margin-top: 15px;
+        }
+        
+        .time-header {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        
+        .time-inputs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .time-input-group {
+            flex: 1 1 45%;
+            min-width: 0;
+        }
+        
+        .selected-time {
+            margin-top: 12px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        
+        .conflict-warning {
+            margin-top: 8px;
+            padding: 8px;
+            background: #f8d7da;
+            color: #721c24;
+            border-radius: 6px;
+            font-size: 13px;
+            display: none;
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+        
+        .btn-disabled {
+            background: #bdc3c7;
+            color: #7f8c8d;
+            cursor: not-allowed;
+        }
+        
+        /* 已預約時段頁面樣式 */
+        .schedule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .week-nav {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .nav-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: #3498db;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .nav-btn:hover {
+            background: #2980b9;
+        }
+        
+        .week-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .time-schedule {
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        .time-header-row {
+            display: grid;
+            grid-template-columns: 60px repeat(7, 1fr);
+            background: #f8f9fa;
+        }
+        
+        .time-header-cell {
+            padding: 8px 3px;
+            text-align: center;
+            font-weight: 600;
+            border-right: 1px solid #e0e0e0;
+            font-size: 11px;
+        }
+        
+        .time-slots-container {
+            position: relative;
+            height: 480px; /* 縮小高度適應手機 */
+        }
+        
+        .time-slot-row {
+            display: grid;
+            grid-template-columns: 60px repeat(7, 1fr);
+            height: 40px; /* 縮小每小時高度 */
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .time-label {
+            padding: 3px;
+            text-align: right;
+            font-size: 10px;
+            color: #666;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        
+        .time-cell {
+            border-right: 1px solid #e0e0e0;
+            position: relative;
+        }
+        
+        .appointment-block {
+            position: absolute;
+            left: 0;
+            right: 0;
+            border-radius: 3px;
+            padding: 2px;
+            font-size: 9px;
+            color: white;
+            overflow: hidden;
+            z-index: 10;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .appointment-block:hover {
+            z-index: 20;
+            transform: scale(1.02);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .appointment-info {
+            font-weight: bold;
+            margin-bottom: 1px;
+        }
+        
+        .appointment-time {
+            font-size: 8px;
+            opacity: 0.9;
+        }
+        
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+        }
+        
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+            margin-right: 6px;
+        }
+        
+        /* 後台管理樣式 */
+        .admin-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 12px;
+        }
+        
+        th, td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .status {
+            padding: 3px 6px;
+            border-radius: 15px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        .status-approved {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        /* 二維碼樣式 */
+        .qrcode-container {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            margin-top: 15px;
+        }
+        
+        #qrcode {
+            margin: 0 auto;
+            max-width: 200px;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            margin-bottom: 15px;
+        }
+        
+        .nav-tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-size: 14px;
+        }
+        
+        .nav-tab.active {
+            border-bottom: 2px solid #3498db;
+            color: #3498db;
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .admin-link {
+            color: white;
+            text-decoration: none;
+            position: absolute;
+            right: 15px;
+            top: 15px;
+            font-size: 14px;
+        }
+        
+        /* 手機適配 */
+        @media (max-width: 480px) {
+            .time-inputs {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .time-input-group {
+                flex: 1 1 100%;
+            }
+            
+            .time-header-cell {
+                font-size: 10px;
+                padding: 6px 2px;
+            }
+            
+            .time-label {
+                font-size: 9px;
+            }
+            
+            .buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            button {
+                width: 100%;
+            }
+        }
+        
+        /* 二維碼生成頁面 */
+        #qrcode-page {
+            text-align: center;
+            padding: 30px 15px;
+        }
+        
+        .qrcode-instruction {
+            margin: 20px 0;
+            color: #7f8c8d;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>iPad設備預約系統</h1>
+            <div class="subtitle">便捷預約，高效管理</div>
+            <a href="#" id="admin-link" class="admin-link">管理員</a>
+        </header>
+        
+        <div class="content">
+            <!-- 首頁 -->
+            <div id="home-page" class="page active">
+                <h2>歡迎使用iPad預約系統</h2>
+                <div class="home-buttons">
+                    <div class="home-btn appointment-btn" id="go-to-appointment">
+                        <i>📱</i>
+                        <span>設備預約</span>
+                    </div>
+                    <div class="home-btn view-schedule-btn" id="go-to-schedule">
+                        <i>📅</i>
+                        <span>已預約時段</span>
+                    </div>
+                    <div class="home-btn" id="go-to-qrcode" style="background:linear-gradient(135deg, #9b59b6, #8e44ad);">
+                        <i>📲</i>
+                        <span>分享預約</span>
+                    </div>
+                </div>
+                <div class="description">
+                    <p>點擊上方按鈕開始預約iPad設備或查看已預約時段</p>
+                    <p>請提前規劃使用時間，按時歸還設備</p>
+                </div>
+            </div>
+            
+            <!-- 預約頁面 -->
+            <div id="appointment-page" class="page">
+                <h2>iPad設備預約</h2>
+                <form id="appointment-form">
+                    <div class="form-group">
+                        <label for="applicant">申請人</label>
+                        <input type="text" id="applicant" placeholder="請輸入您的姓名" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ipad-count">申請iPad數量 (1-48台)</label>
+                        <select id="ipad-count" required>
+                            <option value="">請選擇數量</option>
+                            <!-- 選項將通過JavaScript動態生成 -->
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="purpose">使用目的</label>
+                        <textarea id="purpose" rows="3" placeholder="請簡要說明使用iPad的目的"></textarea>
+                    </div>
+                    
+                    <div class="time-selector">
+                        <div class="time-header">選擇預約時段</div>
+                        
+                        <div class="time-inputs">
+                            <div class="time-input-group">
+                                <label for="start-date">開始日期</label>
+                                <input type="date" id="start-date" required>
+                            </div>
+                            <div class="time-input-group">
+                                <label for="start-time">開始時間</label>
+                                <select id="start-time" required>
+                                    <option value="">請選擇開始時間</option>
+                                    <!-- 選項將通過JavaScript動態生成 -->
+                                </select>
+                            </div>
+                            <div class="time-input-group">
+                                <label for="end-date">結束日期</label>
+                                <input type="date" id="end-date" required>
+                            </div>
+                            <div class="time-input-group">
+                                <label for="end-time">結束時間</label>
+                                <select id="end-time" required>
+                                    <option value="">請選擇結束時間</option>
+                                    <!-- 選項將通過JavaScript動態生成 -->
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="selected-time" id="selected-time">
+                            未選擇時間段
+                        </div>
+                        
+                        <div class="conflict-warning" id="conflict-warning">
+                            <!-- 衝突警告將通過JavaScript動態生成 -->
+                        </div>
+                    </div>
+                    
+                    <div class="buttons">
+                        <button type="button" class="btn-secondary" id="back-to-home">返回首頁</button>
+                        <button type="submit" class="btn-primary" id="submit-btn">提交預約</button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- 已預約時段頁面 -->
+            <div id="schedule-page" class="page">
+                <div class="schedule-header">
+                    <h2>已預約時段</h2>
+                    <div class="week-nav">
+                        <div class="nav-btn" id="prev-week">←</div>
+                        <div class="week-title" id="week-title">本週預約情況</div>
+                        <div class="nav-btn" id="next-week">→</div>
+                    </div>
+                </div>
+                
+                <div class="time-schedule">
+                    <div class="time-header-row" id="schedule-header">
+                        <!-- 表頭將通過JavaScript動態生成 -->
+                    </div>
+                    <div class="time-slots-container" id="time-slots-container">
+                        <!-- 時間段將通過JavaScript動態生成 -->
+                    </div>
+                </div>
+                
+                <div class="legend" id="schedule-legend">
+                    <!-- 圖例將通過JavaScript動態生成 -->
+                </div>
+                
+                <div class="buttons">
+                    <button type="button" class="btn-secondary" id="back-to-home-from-schedule">返回首頁</button>
+                </div>
+            </div>
+            
+            <!-- 二維碼頁面 -->
+            <div id="qrcode-page" class="page">
+                <h2>分享預約系統</h2>
+                <div class="qrcode-instruction">
+                    <p>掃描下方二維碼，即可在手機上使用iPad預約系統</p>
+                    <p>請使用手機相機或掃碼應用掃描</p>
+                </div>
+                <div id="share-qrcode"></div>
+                <div class="buttons" style="margin-top: 20px;">
+                    <button type="button" class="btn-secondary" id="back-to-home-from-qrcode">返回首頁</button>
+                </div>
+            </div>
+            
+            <!-- 後台管理頁面 -->
+            <div id="admin-page" class="page">
+                <h2>預約管理後台</h2>
+                
+                <div class="nav-tabs">
+                    <div class="nav-tab active" data-tab="appointments">預約記錄</div>
+                    <div class="nav-tab" data-tab="qrcode">預約二維碼</div>
+                </div>
+                
+                <div class="tab-content active" id="appointments-tab">
+                    <div class="admin-controls">
+                        <button class="btn-primary" id="refresh-appointments">刷新數據</button>
+                        <button class="btn-secondary" id="back-to-home-admin">返回首頁</button>
+                    </div>
+                    
+                    <table id="appointments-table">
+                        <thead>
+                            <tr>
+                                <th>申請人</th>
+                                <th>iPad數量</th>
+                                <th>借用時間</th>
+                                <th>使用目的</th>
+                                <th>狀態</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 預約數據將通過JavaScript動態添加 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="tab-content" id="qrcode-tab">
+                    <div class="qrcode-container">
+                        <h3>掃描二維碼進行預約</h3>
+                        <div id="qrcode"></div>
+                        <p>使用手機掃描上方二維碼</p>
+                        <button class="btn-secondary" id="back-from-qrcode" style="margin-top: 15px;">返回管理</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 系統設定 - 關閉審核功能
+        let systemSettings = {
+            enableApproval: false  // 默認關閉審核
+        };
+        
+        // 當前查看的週次 (0=本週, -1=上週, 1=下週, 等等)
+        let currentWeekOffset = 0;
+        
+        // 模擬數據 - 在實際應用中，這些數據應該從服務器獲取
+        let appointments = [
+            { id: 1, applicant: '張三', count: 2, startTime: '2023-10-30T09:00', endTime: '2023-10-30T11:30', purpose: '客戶演示', status: 'approved', color: '#3498db' },
+            { id: 2, applicant: '李四', count: 1, startTime: '2023-10-31T14:00', endTime: '2023-10-31T16:30', purpose: '外出會議', status: 'approved', color: '#e74c3c' },
+            { id: 3, applicant: '王五', count: 3, startTime: '2023-11-01T10:00', endTime: '2023-11-01T12:00', purpose: '團隊培訓', status: 'approved', color: '#2ecc71' },
+            { id: 4, applicant: '趙六', count: 1, startTime: '2023-11-02T13:00', endTime: '2023-11-02T15:00', purpose: '新員工培訓', status: 'approved', color: '#f39c12' },
+            { id: 5, applicant: '陳七', count: 2, startTime: '2023-11-03T08:30', endTime: '2023-11-03T10:00', purpose: '教學演示', status: 'approved', color: '#9b59b6' }
+        ];
+        
+        // 頁面切換邏輯
+        document.getElementById('go-to-appointment').addEventListener('click', function() {
+            document.getElementById('home-page').classList.remove('active');
+            document.getElementById('appointment-page').classList.add('active');
+        });
+        
+        document.getElementById('go-to-schedule').addEventListener('click', function() {
+            document.getElementById('home-page').classList.remove('active');
+            document.getElementById('schedule-page').classList.add('active');
+            updateScheduleView();
+        });
+        
+        document.getElementById('go-to-qrcode').addEventListener('click', function() {
+            document.getElementById('home-page').classList.remove('active');
+            document.getElementById('qrcode-page').classList.add('active');
+            generateShareQRCode();
+        });
+        
+        document.getElementById('back-to-home').addEventListener('click', function() {
+            document.getElementById('appointment-page').classList.remove('active');
+            document.getElementById('home-page').classList.add('active');
+        });
+        
+        document.getElementById('back-to-home-from-schedule').addEventListener('click', function() {
+            document.getElementById('schedule-page').classList.remove('active');
+            document.getElementById('home-page').classList.add('active');
+        });
+        
+        document.getElementById('back-to-home-from-qrcode').addEventListener('click', function() {
+            document.getElementById('qrcode-page').classList.remove('active');
+            document.getElementById('home-page').classList.add('active');
+        });
+        
+        document.getElementById('back-to-home-admin').addEventListener('click', function() {
+            document.getElementById('admin-page').classList.remove('active');
+            document.getElementById('home-page').classList.add('active');
+        });
+        
+        document.getElementById('admin-link').addEventListener('click', function(e) {
+            e.preventDefault();
+            document.getElementById('home-page').classList.remove('active');
+            document.getElementById('admin-page').classList.add('active');
+        });
+
+        // 生成iPad數量選項 (1-48)
+        function generateIpadCountOptions() {
+            const select = document.getElementById('ipad-count');
+            for (let i = 1; i <= 48; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `${i}台`;
+                select.appendChild(option);
+            }
+        }
+        
+        // 生成時間選項 (10分、20分、30分間隔)
+        function generateTimeOptions() {
+            const startSelect = document.getElementById('start-time');
+            const endSelect = document.getElementById('end-time');
+            
+            // 清空現有選項
+            startSelect.innerHTML = '<option value="">請選擇開始時間</option>';
+            endSelect.innerHTML = '<option value="">請選擇結束時間</option>';
+            
+            // 生成時間選項 (08:00 - 20:00)
+            for (let hour = 8; hour <= 20; hour++) {
+                for (let minute of [0, 10, 20, 30, 40, 50]) {
+                    if (hour === 20 && minute > 0) continue; // 20:00之後不提供
+                    
+                    const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+                    
+                    const startOption = document.createElement('option');
+                    startOption.value = timeString;
+                    startOption.textContent = timeString;
+                    startSelect.appendChild(startOption);
+                    
+                    const endOption = document.createElement('option');
+                    endOption.value = timeString;
+                    endOption.textContent = timeString;
+                    endSelect.appendChild(endOption);
+                }
+            }
+        }
+        
+        // 檢查時間衝突
+        function checkTimeConflict(startDate, startTime, endDate, endTime) {
+            const startDateTime = new Date(`${startDate}T${startTime}`);
+            const endDateTime = new Date(`${endDate}T${endTime}`);
+            
+            // 檢查與現有預約的衝突
+            for (const app of appointments) {
+                if (app.status !== 'approved') continue;
+                
+                const appStart = new Date(app.startTime);
+                const appEnd = new Date(app.endTime);
+                
+                // 檢查時間重疊
+                if (startDateTime < appEnd && endDateTime > appStart) {
+                    return {
+                        conflict: true,
+                        applicant: app.applicant,
+                        startTime: appStart.toLocaleString(),
+                        endTime: appEnd.toLocaleString()
+                    };
+                }
+            }
+            
+            return { conflict: false };
+        }
+        
+        // 更新已選擇的時間段顯示和衝突檢查
+        function updateSelectedTime() {
+            const startDate = document.getElementById('start-date').value;
+            const startTime = document.getElementById('start-time').value;
+            const endDate = document.getElementById('end-date').value;
+            const endTime = document.getElementById('end-time').value;
+            
+            const selectedTime = document.getElementById('selected-time');
+            const conflictWarning = document.getElementById('conflict-warning');
+            const submitBtn = document.getElementById('submit-btn');
+            
+            if (!startDate || !startTime || !endDate || !endTime) {
+                selectedTime.textContent = '未選擇時間段';
+                conflictWarning.style.display = 'none';
+                submitBtn.disabled = false;
+                submitBtn.className = 'btn-primary';
+                return;
+            }
+            
+            const startDateTime = new Date(`${startDate}T${startTime}`);
+            const endDateTime = new Date(`${endDate}T${endTime}`);
+            
+            if (startDateTime >= endDateTime) {
+                selectedTime.textContent = '結束時間必須晚於開始時間';
+                conflictWarning.style.display = 'none';
+                submitBtn.disabled = true;
+                submitBtn.className = 'btn-disabled';
+                return;
+            }
+            
+            const duration = (endDateTime - startDateTime) / (1000 * 60); // 分鐘
+            
+            selectedTime.textContent = `已選擇: ${startDate} ${startTime} - ${endDate} ${endTime} (共${Math.floor(duration/60)}小時${duration%60}分鐘)`;
+            
+            // 檢查時間衝突
+            const conflictResult = checkTimeConflict(startDate, startTime, endDate, endTime);
+            
+            if (conflictResult.conflict) {
+                conflictWarning.innerHTML = `時間衝突！該時段已被 <strong>${conflictResult.applicant}</strong> 預約<br>
+                                            ${conflictResult.startTime} - ${conflictResult.endTime}`;
+                conflictWarning.style.display = 'block';
+                submitBtn.disabled = true;
+                submitBtn.className = 'btn-disabled';
+            } else {
+                conflictWarning.style.display = 'none';
+                submitBtn.disabled = false;
+                submitBtn.className = 'btn-primary';
+            }
+        }
+        
+        // 表單提交邏輯
+        document.getElementById('appointment-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const applicant = document.getElementById('applicant').value;
+            const count = document.getElementById('ipad-count').value;
+            const purpose = document.getElementById('purpose').value;
+            const startDate = document.getElementById('start-date').value;
+            const startTime = document.getElementById('start-time').value;
+            const endDate = document.getElementById('end-date').value;
+            const endTime = document.getElementById('end-time').value;
+            
+            if (!startDate || !startTime || !endDate || !endTime) {
+                alert('請選擇完整的時間段');
+                return;
+            }
+            
+            const startDateTime = new Date(`${startDate}T${startTime}`);
+            const endDateTime = new Date(`${endDate}T${endTime}`);
+            
+            if (startDateTime >= endDateTime) {
+                alert('結束時間必須晚於開始時間');
+                return;
+            }
+            
+            // 再次檢查時間衝突
+            const conflictResult = checkTimeConflict(startDate, startTime, endDate, endTime);
+            if (conflictResult.conflict) {
+                alert(`時間衝突！該時段已被 ${conflictResult.applicant} 預約，請選擇其他時段`);
+                return;
+            }
+            
+            // 生成隨機顏色用於標識不同申請人
+            const colors = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#d35400', '#c0392b'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            
+            // 創建新預約 - 直接設置為已批准狀態
+            const newAppointment = {
+                id: appointments.length + 1,
+                applicant,
+                count,
+                startTime: `${startDate}T${startTime}`,
+                endTime: `${endDate}T${endTime}`,
+                purpose,
+                status: 'approved', // 直接設置為已批准
+                color
+            };
+            
+            appointments.push(newAppointment);
+            
+            alert('預約提交成功！');
+            
+            // 重置表單
+            this.reset();
+            updateSelectedTime();
+            
+            // 返回首頁
+            document.getElementById('appointment-page').classList.remove('active');
+            document.getElementById('home-page').classList.add('active');
+        });
+        
+        // 更新已預約時段視圖
+        function updateScheduleView() {
+            const headerRow = document.getElementById('schedule-header');
+            const timeSlotsContainer = document.getElementById('time-slots-container');
+            const weekTitle = document.getElementById('week-title');
+            
+            headerRow.innerHTML = '';
+            timeSlotsContainer.innerHTML = '';
+            
+            // 計算當前週的開始日期 (週一)
+            const today = new Date();
+            const currentDay = today.getDay(); // 0=週日, 1=週一, ..., 6=週六
+            const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay;
+            const monday = new Date(today);
+            monday.setDate(today.getDate() + diffToMonday + (currentWeekOffset * 7));
+            
+            // 更新週標題
+            const weekStart = new Date(monday);
+            const weekEnd = new Date(monday);
+            weekEnd.setDate(monday.getDate() + 6);
+            
+            weekTitle.textContent = `${weekStart.getMonth()+1}/${weekStart.getDate()} - ${weekEnd.getMonth()+1}/${weekEnd.getDate()}`;
+            
+            // 獲取一週的日期
+            const days = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+            const dates = [];
+            
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(monday);
+                date.setDate(monday.getDate() + i);
+                dates.push({
+                    day: days[i],
+                    date: `${date.getMonth() + 1}/${date.getDate()}`,
+                    fullDate: date.toISOString().split('T')[0]
+                });
+            }
+            
+            // 添加表頭
+            const timeLabelHeader = document.createElement('div');
+            timeLabelHeader.className = 'time-header-cell';
+            timeLabelHeader.textContent = '時間';
+            headerRow.appendChild(timeLabelHeader);
+            
+            dates.forEach(date => {
+                const headerCell = document.createElement('div');
+                headerCell.className = 'time-header-cell';
+                headerCell.innerHTML = `${date.day}<br>${date.date}`;
+                headerRow.appendChild(headerCell);
+            });
+            
+            // 添加時間行 (08:00-20:00)
+            for (let hour = 8; hour < 20; hour++) {
+                const timeSlotRow = document.createElement('div');
+                timeSlotRow.className = 'time-slot-row';
+                
+                // 時間標籤
+                const timeLabel = document.createElement('div');
+                timeLabel.className = 'time-label';
+                timeLabel.textContent = `${hour.toString().padStart(2, '0')}:00`;
+                timeSlotRow.appendChild(timeLabel);
+                
+                // 每天的時段
+                for (let i = 0; i < 7; i++) {
+                    const timeCell = document.createElement('div');
+                    timeCell.className = 'time-cell';
+                    timeCell.dataset.date = dates[i].fullDate;
+                    timeCell.dataset.hour = hour;
+                    timeSlotRow.appendChild(timeCell);
+                }
+                
+                timeSlotsContainer.appendChild(timeSlotRow);
+            }
+            
+            // 添加預約區塊
+            appointments.forEach(app => {
+                if (app.status !== 'approved') return;
+                
+                const startDateTime = new Date(app.startTime);
+                const endDateTime = new Date(app.endTime);
+                const appDate = startDateTime.toISOString().split('T')[0];
+                const startHour = startDateTime.getHours();
+                const startMinute = startDateTime.getMinutes();
+                const endHour = endDateTime.getHours();
+                const endMinute = endDateTime.getMinutes();
+                
+                // 計算預約區塊的位置和大小
+                const dayIndex = dates.findIndex(d => d.fullDate === appDate);
+                if (dayIndex === -1) return;
+                
+                const startPosition = (startHour - 8) * 40 + (startMinute / 60 * 40);
+                const duration = ((endHour - startHour) * 60 + (endMinute - startMinute)) / 60 * 40;
+                
+                const appointmentBlock = document.createElement('div');
+                appointmentBlock.className = 'appointment-block';
+                appointmentBlock.style.backgroundColor = app.color;
+                appointmentBlock.style.top = `${startPosition}px`;
+                appointmentBlock.style.height = `${duration}px`;
+                appointmentBlock.style.width = 'calc(100% - 4px)';
+                appointmentBlock.style.left = '2px';
+                appointmentBlock.title = `${app.applicant}: ${app.purpose} (${app.count}台) ${startDateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}-${endDateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+                
+                appointmentBlock.innerHTML = `
+                    <div class="appointment-info">${app.applicant}</div>
+                    <div class="appointment-time">${startDateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}-${endDateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                `;
+                
+                // 找到對應的日期單元格
+                const timeCells = timeSlotsContainer.querySelectorAll('.time-cell');
+                const targetCell = timeCells[dayIndex + (startHour - 8) * 7];
+                
+                if (targetCell) {
+                    targetCell.appendChild(appointmentBlock);
+                }
+            });
+            
+            // 更新圖例
+            updateScheduleLegend();
+        }
+        
+        // 更新已預約時段圖例
+        function updateScheduleLegend() {
+            const legend = document.getElementById('schedule-legend');
+            legend.innerHTML = '';
+            
+            const uniqueApplicants = [...new Set(appointments.filter(app => app.status === 'approved').map(app => app.applicant))];
+            
+            uniqueApplicants.forEach(applicant => {
+                const appointment = appointments.find(app => app.applicant === applicant && app.status === 'approved');
+                if (appointment) {
+                    const legendItem = document.createElement('div');
+                    legendItem.className = 'legend-item';
+                    legendItem.innerHTML = `
+                        <div class="legend-color" style="background-color: ${appointment.color};"></div>
+                        <span>${applicant}</span>
+                    `;
+                    legend.appendChild(legendItem);
+                }
+            });
+            
+            if (uniqueApplicants.length === 0) {
+                legend.innerHTML = '<div class="legend-item">本週暫無預約</div>';
+            }
+        }
+        
+        // 週次導航
+        document.getElementById('prev-week').addEventListener('click', function() {
+            if (currentWeekOffset > -3) { // 限制只能查看最近四周
+                currentWeekOffset--;
+                updateScheduleView();
+            }
+        });
+        
+        document.getElementById('next-week').addEventListener('click', function() {
+            if (currentWeekOffset < 1) { // 限制只能查看最近四周
+                currentWeekOffset++;
+                updateScheduleView();
+            }
+        });
+        
+        // 後台管理功能
+        function loadAppointments() {
+            const tableBody = document.querySelector('#appointments-table tbody');
+            tableBody.innerHTML = '';
+            
+            appointments.forEach(app => {
+                const row = document.createElement('tr');
+                
+                const statusClass = 'status-approved';
+                const statusText = '已批准';
+                
+                const startDateTime = new Date(app.startTime);
+                const endDateTime = new Date(app.endTime);
+                
+                const timeText = `${startDateTime.toLocaleDateString()} ${startDateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - ${endDateTime.toLocaleDateString()} ${endDateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+                
+                row.innerHTML = `
+                    <td>${app.applicant}</td>
+                    <td>${app.count}台</td>
+                    <td>${timeText}</td>
+                    <td>${app.purpose}</td>
+                    <td><span class="status ${statusClass}">${statusText}</span></td>
+                    <td>
+                        <button class="btn-secondary" onclick="deleteAppointment(${app.id})">刪除</button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+        
+        // 刪除預約
+        window.deleteAppointment = function(id) {
+            if (confirm('確定要刪除此預約嗎？')) {
+                appointments = appointments.filter(app => app.id !== id);
+                loadAppointments();
+            }
+        };
+        
+        // 刷新預約數據
+        document.getElementById('refresh-appointments').addEventListener('click', loadAppointments);
+        
+        // 標籤頁切換
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                // 移除所有活動標籤
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // 設置當前活動標籤
+                this.classList.add('active');
+                const tabId = this.dataset.tab + '-tab';
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+        
+        // 從二維碼頁面返回
+        document.getElementById('back-from-qrcode').addEventListener('click', function() {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            document.querySelector('.nav-tab[data-tab="appointments"]').classList.add('active');
+            document.getElementById('appointments-tab').classList.add('active');
+        });
+        
+        // 生成分享二維碼
+        function generateShareQRCode() {
+            const currentUrl = window.location.href;
+            const qrContainer = document.getElementById('share-qrcode');
+            qrContainer.innerHTML = '';
+            
+            QRCode.toCanvas(qrContainer, currentUrl, {
+                width: 200,
+                height: 200,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            }, function(error) {
+                if (error) console.error(error);
+            });
+        }
+        
+        // 生成管理二維碼
+        function generateQRCode() {
+            const currentUrl = window.location.href;
+            QRCode.toCanvas(document.getElementById('qrcode'), currentUrl, {
+                width: 150,
+                height: 150,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            }, function(error) {
+                if (error) console.error(error);
+            });
+        }
+        
+        // 初始化
+        function init() {
+            // 生成iPad數量選項
+            generateIpadCountOptions();
+            
+            // 生成時間選項
+            generateTimeOptions();
+            
+            // 設置日期輸入的默認值為今天
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('start-date').value = today;
+            document.getElementById('end-date').value = today;
+            
+            // 設置時間輸入的默認值
+            document.getElementById('start-time').value = '09:00';
+            document.getElementById('end-time').value = '17:00';
+            
+            // 加載預約數據
+            loadAppointments();
+            
+            // 生成二維碼
+            generateQRCode();
+            
+            // 添加時間輸入監聽
+            document.getElementById('start-date').addEventListener('change', updateSelectedTime);
+            document.getElementById('start-time').addEventListener('change', updateSelectedTime);
+            document.getElementById('end-date').addEventListener('change', updateSelectedTime);
+            document.getElementById('end-time').addEventListener('change', updateSelectedTime);
+        }
+        
+        // 頁面加載完成後初始化
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
